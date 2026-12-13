@@ -65,6 +65,20 @@ jobs:
       SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
 ```
 
+### Runner
+
+Both workflows take an optional `runs-on` input. It defaults to `ubuntu-latest`, so existing callers are unaffected. Pass a single label, or a JSON array of labels to target a self-hosted runner:
+
+```yaml
+  build:
+    uses: ed-asriyan/remote-docker-compose-deploy/.github/workflows/build.yml@v1
+    with:
+      compose-file: docker-compose.yml
+      runs-on: '["self-hosted", "linux"]'
+```
+
+Pass the same value to `build.yml` and `deploy.yml`. A self-hosted runner needs Docker with Buildx and the `yq`, `jq`, `ssh` and `scp` tools, which GitHub-hosted runners have preinstalled.
+
 ### Environment file
 
 The `ENV_FILE` secret is written as `.env` next to the compose file. Build it from your own secrets in the caller:

@@ -25,6 +25,13 @@ on:
         required: false
         type: number
         default: 22
+      runs-on:
+        description: >-
+          Runner for the jobs: a single label (e.g. `ubuntu-latest`) or a JSON
+          array of labels (e.g. `["self-hosted","linux"]`)
+        required: false
+        type: string
+        default: 'ubuntu-latest'
     secrets:
       SSH_PRIVATE_KEY:
         description: 'Private key to log in with'
@@ -41,7 +48,7 @@ on:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(startsWith(inputs.runs-on, '[') && inputs.runs-on || format('["{0}"]', inputs.runs-on)) }}
     env:
       COMPOSE_FILE: ${{ inputs.compose-file }}
       TAG: ${{ github.sha }}

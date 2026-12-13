@@ -12,6 +12,13 @@ on:
         description: 'Path to the compose file'
         required: true
         type: string
+      runs-on:
+        description: >-
+          Runner for the jobs: a single label (e.g. `ubuntu-latest`) or a JSON
+          array of labels (e.g. `["self-hosted","linux"]`)
+        required: false
+        type: string
+        default: 'ubuntu-latest'
     outputs:
       artifact:
         description: 'Name of the uploaded images artifact'
@@ -19,7 +26,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(startsWith(inputs.runs-on, '[') && inputs.runs-on || format('["{0}"]', inputs.runs-on)) }}
     env:
       COMPOSE_FILE: ${{ inputs.compose-file }}
       TAG: ${{ github.sha }}
