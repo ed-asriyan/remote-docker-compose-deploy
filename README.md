@@ -7,6 +7,8 @@ Reusable GitHub Actions workflows that build the images of a Docker Compose proj
 
 The two are separate so that one build can be deployed to several hosts.
 
+To publish the images in the GitHub Container Registry instead, and leave the deploy to something else, use the action [`publish`](#publish-to-a-registry).
+
 ## How it works
 
 1. `build.yml` builds the images with `docker buildx bake`, tags them with the commit sha and saves them to `images.tar`.
@@ -139,6 +141,29 @@ Run `build.yml` and `deploy.yml` once per file. The images artifact is named aft
 | `SSH_USERNAME` | yes | user to log in as |
 | `SSH_HOST` | no | used when the `host` input is empty |
 | `ENV_FILE` | no | content of the `.env` |
+
+## Publish to a registry
+
+The action `publish` builds every service that has a `build:` section and pushes the images to `ghcr.io`, tagged with the commit sha and `latest`. It deploys nothing.
+
+```yaml
+jobs:
+  publish:
+    runs-on: ubuntu-latest # or your self-hosted runner
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ed-asriyan/remote-docker-compose-deploy/publish@v1
+        with:
+          compose-file: docker-compose.yml
+          token: ${{ github.token }}
+```
+
+Every service with `build:` needs an `image:` in the registry, with `${TAG}` as its tag: `image: ghcr.io/<owner>/<repository>/web:${TAG:-latest}`. `<owner>` is the owner of the repository the workflow runs in.
+
+It is an action and not a reusable workflow, so it runs on the runner of the calling job, also a self-hosted one that belongs to another owner than this repository.
 
 ## Secrets and security
 
