@@ -3,9 +3,6 @@ description: >-
   Builds every service with a `build` section in a compose file and pushes the images to
   the GitHub Container Registry, tagged with the commit sha and `latest`.
 
-# An action, not a reusable workflow: it runs on whatever runner the calling job has. A called
-# workflow reaches self-hosted runners only when its repository and the caller's have the same owner.
-
 inputs:
   compose-file:
     description: 'Path to the compose file'
