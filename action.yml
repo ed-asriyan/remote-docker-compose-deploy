@@ -1,7 +1,7 @@
 name: Publish images
 description: >-
   Builds every service with a `build` section in a compose file and pushes the images to
-  the GitHub Container Registry, tagged with the commit sha and `latest`.
+  the GitHub Container Registry as `latest`, then deletes their older versions there.
 
 inputs:
   compose-file:
@@ -19,7 +19,7 @@ runs:
       shell: bash
       env:
         COMPOSE_FILE: ${{ inputs.compose-file }}
-        TAG: ${{ github.sha }}
+        TAG: latest
       run: |
         set -euo pipefail
         echo "scope=images-$(echo "$COMPOSE_FILE" | sed 's#[^A-Za-z0-9._-]#-#g')" >> "$GITHUB_OUTPUT"
@@ -38,7 +38,7 @@ runs:
         fi
         while IFS= read -r image; do
           case "$image" in
-            ghcr.io/*:"$TAG") ;;
+            ghcr.io/*/*:latest) ;;
             *) echo "::error::image '$image' must look like ghcr.io/<owner>/<name>:\${TAG:-latest}"; exit 1 ;;
           esac
         done <<< "$images"
@@ -50,7 +50,7 @@ runs:
     - name: Build the images
       uses: docker/bake-action@v7
       env:
-        TAG: ${{ github.sha }}
+        TAG: latest
       with:
         source: .
         files: ${{ inputs.compose-file }}
@@ -66,7 +66,6 @@ runs:
         username: ${{ github.actor }}
         password: ${{ inputs.token }}
 
-    # `latest` goes last, after every image of this commit is in the registry.
     - name: Push the images
       shell: bash
       env:
@@ -74,7 +73,13 @@ runs:
       run: |
         set -euo pipefail
         while IFS= read -r image; do docker push "$image" < /dev/null; done <<< "$IMAGES"
-        while IFS= read -r image; do
-          docker tag "$image" "${image%:*}:latest"
-          docker push "${image%:*}:latest" < /dev/null
-        done <<< "$IMAGES"
+
+    # The new images are in place by now, so a failure here is only a warning.
+    - name: Delete the older versions
+      shell: bash
+      env:
+        IMAGES: ${{ steps.meta.outputs.images }}
+        OWNER_TYPE: ${{ github.event.repository.owner.type }}
+        TOKEN: ${{ inputs.token }}
+      run: |
+        "$GITHUB_ACTION_PATH/cleanup.sh" || echo "::warning::could not delete older versions of the images"

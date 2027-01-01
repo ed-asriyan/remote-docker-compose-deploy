@@ -1,6 +1,8 @@
 # remote-docker-compose-deploy
 
-A GitHub Action that builds the images of a Docker Compose project and pushes them to the GitHub Container Registry. It builds every service that has a `build:` section and tags each image with the commit sha and `latest`.
+A GitHub Action that builds the images of a Docker Compose project and pushes them to the GitHub Container Registry. It builds every service that has a `build:` section and pushes its image as `latest`.
+
+**Only `latest` is kept.** After the push every other version of these images is deleted from the registry, whoever published it. To return to an older one, revert the commit and let the action build it again.
 
 It deploys nothing: a server takes the images with `docker compose up -d --pull always --no-build`.
 
@@ -39,16 +41,16 @@ jobs:
 
 ## Requirements
 
-**Compose file.** Every service with `build:` has an `image:` in the registry, with `${TAG}` as its tag:
+**Compose file.** Every service with `build:` has an `image:` in the registry, with the tag `latest`, or `${TAG:-latest}`:
 
 ```yaml
 services:
   web:
     build: .
-    image: ghcr.io/<owner>/<repository>/web:${TAG:-latest}
+    image: ghcr.io/<owner>/<repository>/web:latest
 ```
 
-`<owner>` is the owner of the repository the workflow runs in: its `GITHUB_TOKEN` can push nowhere else. `TAG` is the commit sha while the action builds.
+`<owner>` is the owner of the repository the workflow runs in: its `GITHUB_TOKEN` can push nowhere else.
 
 **Runner.** GitHub-hosted runners have everything. A self-hosted one needs Docker with Buildx and Compose, `yq` and `jq`. The action runs in the job that calls it, so it works on any runner that job can use.
 
